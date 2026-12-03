@@ -141,13 +141,12 @@ export default function AddStudent({ refresh, notify, navigate }) {
                 How many subjects?
               </div>
               <input
-                type="number" min="1" max="20" style={{ width: 70 }}
-                className="form-group input"
+                type="number" min="1" max="20"
                 value={subjects.length}
                 onChange={e => {
                   const n = Math.max(1, Math.min(20, parseInt(e.target.value) || 1));
                   if (n > subjects.length)
-                    setSubjects([...subjects, ...Array(n - subjects.length).fill({ name: "", marks: "" })]);
+                    setSubjects([...subjects, ...Array.from({ length: n - subjects.length }, () => ({ name: "", marks: "" }))]);
                   else
                     setSubjects(subjects.slice(0, n));
                 }}
