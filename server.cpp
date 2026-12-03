@@ -188,7 +188,11 @@ double jsonGetDouble(const string& json, const string& key) {
     if (pos == string::npos) return 0;
     pos++;
     while (pos < json.size() && (json[pos] == ' ' || json[pos] == '\t')) pos++;
-    return stod(json.substr(pos));
+    try {
+        return stod(json.substr(pos));
+    } catch (...) {
+        return 0;
+    }
 }
 
 int jsonGetInt(const string& json, const string& key) {
@@ -227,17 +231,31 @@ string urlDecode(const string& s) {
 }
 
 string getPathSegment(const string& path, int seg) {
-    // e.g. /api/students/101  -> seg=2 -> "101"
+    // e.g. /api/students/101 -> seg=0:"api", seg=1:"students", seg=2:"101"
     int cur = 0;
-    size_t start = 0;
-    for (size_t i = 0; i <= path.size(); i++) {
-        if (i == path.size() || path[i] == '/') {
-            if (cur == seg) return path.substr(start, i - start);
-            cur++;
-            start = i + 1;
-        }
+    size_t i = 0;
+    while (i < path.size()) {
+        while (i < path.size() && path[i] == '/') i++;
+        if (i >= path.size()) break;
+        size_t start = i;
+        while (i < path.size() && path[i] != '/') i++;
+        if (cur == seg) return path.substr(start, i - start);
+        cur++;
     }
     return "";
+}
+
+bool tryParseInt(const string& s, int& out) {
+    if (s.empty()) return false;
+    try {
+        size_t idx = 0;
+        int val = stoi(s, &idx);
+        if (idx != s.size()) return false;
+        out = val;
+        return true;
+    } catch (...) {
+        return false;
+    }
 }
 
 string corsHeaders =
@@ -264,7 +282,10 @@ HttpResponse handleRequest(const HttpRequest& req) {
 
     // ── GET /api/students/{id} ─────────────────────────────────────
     if (req.method == "GET" && req.path.rfind("/api/students/", 0) == 0) {
-        int id = stoi(getPathSegment(req.path, 2));
+        int id = 0;
+        if (!tryParseInt(getPathSegment(req.path, 2), id)) {
+            res.status = 400; res.body = "{\"error\":\"Invalid student ID\"}"; return res;
+        }
         lock_guard<mutex> lock(dataMutex);
         int idx = searchStudent(id);
         if (idx == -1) { res.status = 404; res.body = "{\"error\":\"Student not found\"}"; return res; }
@@ -295,17 +316,20 @@ HttpResponse handleRequest(const HttpRequest& req) {
         size_t spos = req.body.find("\"subjects\"");
         if (spos != string::npos) {
             size_t arr = req.body.find('[', spos);
-            size_t arrEnd = req.body.find(']', arr);
-            string subArr = req.body.substr(arr, arrEnd - arr + 1);
-            size_t p = 0;
-            while ((p = subArr.find('{', p)) != string::npos) {
-                size_t e = subArr.find('}', p);
-                string subObj = subArr.substr(p, e - p + 1);
-                Subject sub;
-                sub.name  = jsonGetString(subObj, "name");
-                sub.marks = jsonGetDouble(subObj, "marks");
-                if (!sub.name.empty()) s.subjects.push_back(sub);
-                p = e + 1;
+            size_t arrEnd = (arr != string::npos) ? req.body.find(']', arr) : string::npos;
+            if (arr != string::npos && arrEnd != string::npos) {
+                string subArr = req.body.substr(arr, arrEnd - arr + 1);
+                size_t p = 0;
+                while ((p = subArr.find('{', p)) != string::npos) {
+                    size_t e = subArr.find('}', p);
+                    if (e == string::npos) break;
+                    string subObj = subArr.substr(p, e - p + 1);
+                    Subject sub;
+                    sub.name  = jsonGetString(subObj, "name");
+                    sub.marks = jsonGetDouble(subObj, "marks");
+                    if (!sub.name.empty()) s.subjects.push_back(sub);
+                    p = e + 1;
+                }
             }
         }
 
@@ -325,7 +349,10 @@ HttpResponse handleRequest(const HttpRequest& req) {
 
     // ── PUT /api/students/{id} ─────────────────────────────────────
     if (req.method == "PUT" && req.path.rfind("/api/students/", 0) == 0) {
-        int id = stoi(getPathSegment(req.path, 2));
+        int id = 0;
+        if (!tryParseInt(getPathSegment(req.path, 2), id)) {
+            res.status = 400; res.body = "{\"error\":\"Invalid student ID\"}"; return res;
+        }
         lock_guard<mutex> lock(dataMutex);
         int idx = searchStudent(id);
         if (idx == -1) { res.status = 404; res.body = "{\"error\":\"Student not found\"}"; return res; }
@@ -338,21 +365,24 @@ HttpResponse handleRequest(const HttpRequest& req) {
         size_t spos = req.body.find("\"subjects\"");
         if (spos != string::npos) {
             size_t arr = req.body.find('[', spos);
-            size_t arrEnd = req.body.find(']', arr);
-            string subArr = req.body.substr(arr, arrEnd - arr + 1);
-            vector<pair<string,double>> updated;
-            size_t p = 0;
-            while ((p = subArr.find('{', p)) != string::npos) {
-                size_t e = subArr.find('}', p);
-                string subObj = subArr.substr(p, e - p + 1);
-                string nm  = jsonGetString(subObj, "name");
-                double mk  = jsonGetDouble(subObj, "marks");
-                updated.push_back({nm, mk});
-                p = e + 1;
-            }
-            if (updated.size() == s.subjects.size()) {
-                for (size_t i = 0; i < s.subjects.size(); i++)
-                    s.subjects[i].marks = updated[i].second;
+            size_t arrEnd = (arr != string::npos) ? req.body.find(']', arr) : string::npos;
+            if (arr != string::npos && arrEnd != string::npos) {
+                string subArr = req.body.substr(arr, arrEnd - arr + 1);
+                vector<pair<string,double>> updated;
+                size_t p = 0;
+                while ((p = subArr.find('{', p)) != string::npos) {
+                    size_t e = subArr.find('}', p);
+                    if (e == string::npos) break;
+                    string subObj = subArr.substr(p, e - p + 1);
+                    string nm  = jsonGetString(subObj, "name");
+                    double mk  = jsonGetDouble(subObj, "marks");
+                    updated.push_back({nm, mk});
+                    p = e + 1;
+                }
+                if (updated.size() == s.subjects.size()) {
+                    for (size_t i = 0; i < s.subjects.size(); i++)
+                        s.subjects[i].marks = updated[i].second;
+                }
             }
         }
 
@@ -364,7 +394,10 @@ HttpResponse handleRequest(const HttpRequest& req) {
 
     // ── DELETE /api/students/{id} ──────────────────────────────────
     if (req.method == "DELETE" && req.path.rfind("/api/students/", 0) == 0) {
-        int id = stoi(getPathSegment(req.path, 2));
+        int id = 0;
+        if (!tryParseInt(getPathSegment(req.path, 2), id)) {
+            res.status = 400; res.body = "{\"error\":\"Invalid student ID\"}"; return res;
+        }
         lock_guard<mutex> lock(dataMutex);
         int idx = searchStudent(id);
         if (idx == -1) { res.status = 404; res.body = "{\"error\":\"Student not found\"}"; return res; }
@@ -481,7 +514,11 @@ string recvAll(SOCKET sock) {
     if (clPos == string::npos) clPos = headers.find("content-length:");
     if (clPos != string::npos) {
         clPos = headers.find(':', clPos) + 1;
-        contentLen = stoi(headers.substr(clPos));
+        try {
+            contentLen = stoi(headers.substr(clPos));
+        } catch (...) {
+            contentLen = 0;
+        }
     }
     while ((int)body.size() < contentLen) {
         n = recv(sock, buf, sizeof(buf), 0);
@@ -521,7 +558,13 @@ void handleClient(SOCKET clientSock) {
     size_t bodyStart = raw.find("\r\n\r\n");
     if (bodyStart != string::npos) req.body = raw.substr(bodyStart + 4);
 
-    HttpResponse res = handleRequest(req);
+    HttpResponse res;
+    try {
+        res = handleRequest(req);
+    } catch (...) {
+        res.status = 500;
+        res.body = "{\"error\":\"Internal server error\"}";
+    }
 
     // Build response
     string statusText = "OK";
