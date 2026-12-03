@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { api } from "../api";
+import { IconSearch, IconTrash, IconUsers } from "../components/Icons";
 
 function GradeBadge({ grade }) {
   return <span className={`grade-badge grade-${grade}`}>{grade}</span>;
@@ -16,14 +17,14 @@ export default function AllStudents({ students, loading, refresh, notify }) {
   );
 
   const handleDelete = async (id, name) => {
-    if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete "${name}"? This action cannot be undone.`)) return;
     setDeleting(id);
     try {
       await api.deleteStudent(id);
-      notify(`"${name}" deleted.`);
+      notify(`Record for "${name}" deleted.`);
       refresh();
     } catch {
-      notify("Delete failed.", "error");
+      notify("Failed to delete student.", "error");
     } finally {
       setDeleting(null);
     }
@@ -34,13 +35,16 @@ export default function AllStudents({ students, loading, refresh, notify }) {
   return (
     <div>
       <div className="page-header">
-        <h1>👥 All Students</h1>
-        <p>{students.length} student{students.length !== 1 ? "s" : ""} registered</p>
+        <div>
+          <h1>Student Directory</h1>
+          <p>{students.length} registered student{students.length !== 1 ? "s" : ""}</p>
+        </div>
       </div>
 
       <div className="search-bar">
+        <span className="search-bar-icon"><IconSearch width={15} height={15} /></span>
         <input
-          placeholder="🔍  Search by name, department or ID…"
+          placeholder="Filter by name, department, or ID..."
           value={search}
           onChange={e => setSearch(e.target.value)}
         />
@@ -49,9 +53,9 @@ export default function AllStudents({ students, loading, refresh, notify }) {
       {filtered.length === 0 ? (
         <div className="card">
           <div className="empty-state">
-            <div className="empty-icon">🔍</div>
-            <h3>No students found</h3>
-            <p>{search ? "Try a different search term." : "Add a student to get started."}</p>
+            <div className="empty-icon"><IconUsers width={20} height={20} /></div>
+            <h3>No matching records</h3>
+            <p>{search ? "Adjust your search filter and try again." : "Add a student record to populate the directory."}</p>
           </div>
         </div>
       ) : (
@@ -61,7 +65,7 @@ export default function AllStudents({ students, loading, refresh, notify }) {
               <div className="student-card-header">
                 <div>
                   <div className="student-name">{s.name}</div>
-                  <div className="student-dept">{s.department} · Sem {s.semester}</div>
+                  <div className="student-dept">{s.department} · Semester {s.semester}</div>
                 </div>
                 <span className="student-id">#{s.id}</span>
               </div>
@@ -77,19 +81,22 @@ export default function AllStudents({ students, loading, refresh, notify }) {
 
               <div className="student-footer">
                 <GradeBadge grade={s.grade} />
-                <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
-                  Avg: <strong style={{ color: "var(--text)" }}>{s.average.toFixed(1)}%</strong>
-                  &nbsp;·&nbsp;Att: <strong style={{ color: s.attendance < 75 ? "#ef4444" : "var(--text)" }}>
+                <div className="student-metrics">
+                  Avg <strong>{s.average.toFixed(1)}%</strong>
+                  &nbsp;·&nbsp;Att <strong style={{ color: s.attendance < 75 ? "var(--danger)" : "var(--text)" }}>
                     {s.attendance.toFixed(1)}%
                   </strong>
                 </div>
                 <div className="card-actions">
                   <button
+                    type="button"
                     className="btn btn-danger btn-sm"
                     onClick={() => handleDelete(s.id, s.name)}
                     disabled={deleting === s.id}
+                    title="Delete student"
                   >
-                    {deleting === s.id ? "…" : "🗑"}
+                    <IconTrash width={13} height={13} />
+                    {deleting === s.id ? "..." : "Delete"}
                   </button>
                 </div>
               </div>

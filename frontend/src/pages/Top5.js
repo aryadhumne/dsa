@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../api";
+import { IconAward } from "../components/Icons";
 
 function GradeBadge({ grade }) {
   return <span className={`grade-badge grade-${grade}`}>{grade}</span>;
 }
 
-const MEDALS = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
-
 export default function Top5() {
-  const [top, setTop]       = useState([]);
+  const [top, setTop]         = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -23,58 +22,73 @@ export default function Top5() {
   return (
     <div>
       <div className="page-header">
-        <h1>🏆 Top 5 Performers</h1>
-        <p>Best performing students extracted using a priority queue</p>
+        <div>
+          <h1>Top 5 Performers</h1>
+          <p>Highest-achieving students ranked by average marks</p>
+        </div>
       </div>
 
       {top.length === 0 ? (
-        <div className="card"><div className="empty-state"><div className="empty-icon">🏆</div><h3>No data yet</h3></div></div>
+        <div className="card">
+          <div className="empty-state">
+            <div className="empty-icon"><IconAward width={20} height={20} /></div>
+            <h3>No student records yet</h3>
+            <p>Add students to view the top 5 academic performers.</p>
+          </div>
+        </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {top.map((s, i) => (
-            <div key={s.id} className="card" style={{ display: "flex", alignItems: "center", gap: 20 }}>
-              <div style={{ fontSize: "2.5rem", width: 56, textAlign: "center", flexShrink: 0 }}>{MEDALS[i]}</div>
+            <div key={s.id} className="card" style={{ display: "flex", alignItems: "flex-start", gap: 18 }}>
+              <div
+                className={`rank-badge rank-${i < 3 ? i + 1 : "other"}`}
+                style={{ width: 38, height: 38, fontSize: "0.9rem", flexShrink: 0 }}
+              >
+                #{i + 1}
+              </div>
+
               <div style={{ flex: 1 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
                   <div>
-                    <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>{s.name}</div>
-                    <div style={{ color: "var(--text-muted)", fontSize: "0.85rem" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ fontSize: "0.98rem", fontWeight: 600 }}>{s.name}</span>
+                      <span className="student-id">#{s.id}</span>
+                    </div>
+                    <div style={{ color: "var(--text-muted)", fontSize: "0.82rem", marginTop: 2 }}>
                       {s.department} · Semester {s.semester}
                     </div>
                   </div>
                   <GradeBadge grade={s.grade} />
                 </div>
 
-                {/* Progress */}
-                <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 12 }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginBottom: 4 }}>
-                      Average — {s.average.toFixed(1)}%
+                <div style={{ marginTop: 14, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14 }}>
+                  <div className="progress-bar-wrap">
+                    <div className="progress-label">
+                      <span>Average Score</span>
+                      <span>{s.average.toFixed(1)}%</span>
                     </div>
-                    <div style={{ height: 8, background: "var(--surface2)", borderRadius: 99, overflow: "hidden" }}>
-                      <div style={{ width: `${s.average}%`, height: "100%", borderRadius: 99,
-                        background: i === 0 ? "#eab308" : i === 1 ? "#94a3b8" : i === 2 ? "#ea580c" : "#6366f1" }} />
+                    <div className="progress-track">
+                      <div className="progress-fill" style={{ width: `${s.average}%`, background: "var(--accent)" }} />
                     </div>
                   </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginBottom: 4 }}>
-                      Attendance — {s.attendance.toFixed(1)}%
+                  <div className="progress-bar-wrap">
+                    <div className="progress-label">
+                      <span>Attendance</span>
+                      <span>{s.attendance.toFixed(1)}%</span>
                     </div>
-                    <div style={{ height: 8, background: "var(--surface2)", borderRadius: 99, overflow: "hidden" }}>
-                      <div style={{ width: `${s.attendance}%`, height: "100%", borderRadius: 99,
-                        background: s.attendance < 75 ? "#ef4444" : "#22c55e" }} />
+                    <div className="progress-track">
+                      <div
+                        className="progress-fill"
+                        style={{ width: `${s.attendance}%`, background: s.attendance < 75 ? "var(--danger)" : "#16a34a" }}
+                      />
                     </div>
                   </div>
                 </div>
 
-                {/* Subjects */}
-                <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 6 }}>
                   {s.subjects.map((sub, j) => (
-                    <span key={j} style={{
-                      background: "var(--surface2)", borderRadius: 6,
-                      padding: "3px 10px", fontSize: "0.78rem", color: "var(--text-muted)"
-                    }}>
-                      {sub.name}: <strong style={{ color: "var(--text)" }}>{sub.marks}</strong>
+                    <span key={j} className="subject-chip">
+                      {sub.name}: <strong>{sub.marks}</strong>
                     </span>
                   ))}
                 </div>

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { api } from "../api";
+import { IconPlus, IconTrash } from "../components/Icons";
 
 function SubjectInput({ subjects, setSubjects }) {
   const update = (i, field, val) => {
@@ -12,18 +13,19 @@ function SubjectInput({ subjects, setSubjects }) {
 
   return (
     <div className="form-section">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div className="form-section-title" style={{ marginBottom: 0 }}>
-          Subjects ({subjects.length})
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, paddingBottom: 8, borderBottom: "1px solid var(--border)" }}>
+        <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text)" }}>
+          Coursework &amp; Marks ({subjects.length})
         </div>
         <button type="button" className="btn btn-secondary btn-sm" onClick={add}>
-          + Add Subject
+          <IconPlus width={14} height={14} />
+          Add Subject
         </button>
       </div>
-      <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {subjects.map((sub, i) => (
           <div key={i} className="subject-row">
-            <div className="form-group" style={{ marginBottom: 0 }}>
+            <div className="form-group">
               {i === 0 && <label>Subject Name</label>}
               <input
                 placeholder={`Subject ${i + 1} name`}
@@ -32,18 +34,21 @@ function SubjectInput({ subjects, setSubjects }) {
                 required
               />
             </div>
-            <div className="form-group" style={{ marginBottom: 0 }}>
+            <div className="form-group">
               {i === 0 && <label>Marks (0–100)</label>}
               <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                 <input
                   type="number" min="0" max="100" step="0.1"
                   placeholder="0"
+                  style={{ width: "100%" }}
                   value={sub.marks}
                   onChange={e => update(i, "marks", e.target.value)}
                   required
                 />
                 {subjects.length > 1 && (
-                  <button type="button" className="btn-icon" onClick={() => remove(i)} title="Remove">🗑</button>
+                  <button type="button" className="btn-icon" onClick={() => remove(i)} title="Remove subject">
+                    <IconTrash width={15} height={15} />
+                  </button>
                 )}
               </div>
             </div>
@@ -74,22 +79,22 @@ export default function AddStudent({ refresh, notify, navigate }) {
     setSubmitting(true);
     try {
       const payload = {
-        id: parseInt(form.id),
+        id: parseInt(form.id, 10),
         name: form.name.trim(),
         department: form.department.trim(),
-        semester: parseInt(form.semester),
+        semester: parseInt(form.semester, 10),
         attendance: parseFloat(form.attendance),
         subjects: subjects.map(s => ({ name: s.name.trim(), marks: parseFloat(s.marks) || 0 }))
       };
       const res = await api.addStudent(payload);
       if (res.error) { notify(res.error, "error"); return; }
-      notify(`Student "${res.name}" added successfully!`);
+      notify(`Student "${res.name}" added successfully.`);
       refresh();
       setForm({ id: "", name: "", department: "", semester: "1", attendance: "" });
       setSubjects([{ name: "", marks: "" }, { name: "", marks: "" }, { name: "", marks: "" }]);
       navigate("all");
     } catch {
-      notify("Failed to add student. Is the backend running?", "error");
+      notify("Failed to add student. Verify the C++ backend is running.", "error");
     } finally {
       setSubmitting(false);
     }
@@ -98,13 +103,15 @@ export default function AddStudent({ refresh, notify, navigate }) {
   return (
     <div>
       <div className="page-header">
-        <h1>➕ Add Student</h1>
-        <p>Register a new student with academic details</p>
+        <div>
+          <h1>Add Student Record</h1>
+          <p>Register a new student profile along with subject-wise marks and attendance</p>
+        </div>
       </div>
-      <div className="card">
+
+      <div className="card" style={{ maxWidth: 780 }}>
         <form onSubmit={handleSubmit}>
-          {/* Basic Info */}
-          <div className="form-section-title">Basic Information</div>
+          <div className="form-section-title">Student Information</div>
           <div className="form-grid">
             <div className="form-group">
               <label>Student ID</label>
@@ -132,37 +139,30 @@ export default function AddStudent({ refresh, notify, navigate }) {
               <input type="number" min="0" max="100" step="0.1" placeholder="e.g. 85.5"
                 value={form.attendance} onChange={e => set("attendance", e.target.value)} required />
             </div>
-          </div>
-
-          {/* Number of subjects prompt */}
-          <div className="form-section">
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
-              <div className="form-section-title" style={{ marginBottom: 0 }}>
-                How many subjects?
-              </div>
+            <div className="form-group">
+              <label>Number of Subjects (1–20)</label>
               <input
                 type="number" min="1" max="20"
                 value={subjects.length}
                 onChange={e => {
-                  const n = Math.max(1, Math.min(20, parseInt(e.target.value) || 1));
+                  const n = Math.max(1, Math.min(20, parseInt(e.target.value, 10) || 1));
                   if (n > subjects.length)
                     setSubjects([...subjects, ...Array.from({ length: n - subjects.length }, () => ({ name: "", marks: "" }))]);
                   else
                     setSubjects(subjects.slice(0, n));
                 }}
-                style={{ background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 8,
-                  color: "var(--text)", padding: "7px 10px", width: 70, fontFamily: "inherit", fontSize: "0.9rem" }}
               />
             </div>
           </div>
 
-          {/* Subjects */}
           <SubjectInput subjects={subjects} setSubjects={setSubjects} />
 
           <div className="form-actions">
-            <button type="button" className="btn btn-secondary" onClick={() => navigate("all")}>Cancel</button>
+            <button type="button" className="btn btn-secondary" onClick={() => navigate("all")}>
+              Cancel
+            </button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? "Adding…" : "✅ Add Student"}
+              {submitting ? "Saving Record..." : "Save Student Record"}
             </button>
           </div>
         </form>

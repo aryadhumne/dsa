@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../api";
+import { IconClock } from "../components/Icons";
 
 export default function History() {
-  const [items, setItems]   = useState([]);
+  const [items, setItems]     = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -12,47 +13,43 @@ export default function History() {
       .finally(() => setLoading(false));
   }, []);
 
-  const getIcon = (entry) => {
-    if (entry.startsWith("Added"))   return "➕";
-    if (entry.startsWith("Updated")) return "✏️";
-    if (entry.startsWith("Deleted")) return "🗑";
-    return "📌";
-  };
-
   if (loading) return <div className="loading-wrap"><div className="spinner" /></div>;
 
   return (
     <div>
       <div className="page-header">
-        <h1>🕒 Recent Activities</h1>
-        <p>Last operations tracked via stack (LIFO order)</p>
+        <div>
+          <h1>Activity Log</h1>
+          <p>Recent session operations maintained in LIFO stack order</p>
+        </div>
       </div>
 
       <div className="card">
         {items.length === 0 ? (
           <div className="empty-state">
-            <div className="empty-icon">🕒</div>
-            <h3>No activity yet</h3>
-            <p>Actions like add, update, and delete will appear here.</p>
+            <div className="empty-icon"><IconClock width={20} height={20} /></div>
+            <h3>No recent activity</h3>
+            <p>Create, update, or delete student records to record entries in the log.</p>
           </div>
         ) : (
           <>
-            <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginBottom: 16 }}>
-              {items.length} recent action{items.length !== 1 ? "s" : ""} (most recent first)
-            </p>
-            {items.map((item, i) => (
-              <div className="history-item" key={i}>
-                <div className="history-dot" style={{
-                  background: item.startsWith("Added") ? "#22c55e"
-                    : item.startsWith("Deleted") ? "#ef4444" : "#6366f1"
-                }} />
-                <span style={{ fontSize: "1rem", width: 22 }}>{getIcon(item)}</span>
-                <span style={{ flex: 1 }}>{item}</span>
-                <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", flexShrink: 0 }}>
-                  #{items.length - i}
-                </span>
-              </div>
-            ))}
+            <div className="card-header">
+              <h3 className="card-title">{items.length} Recorded Operation{items.length !== 1 ? "s" : ""}</h3>
+            </div>
+            {items.map((item, i) => {
+              const dotColor = item.startsWith("Added")
+                ? "#16a34a"
+                : item.startsWith("Deleted")
+                  ? "#dc2626"
+                  : "var(--accent)";
+              return (
+                <div className="history-item" key={i}>
+                  <div className="history-dot" style={{ background: dotColor }} />
+                  <span style={{ flex: 1 }}>{item}</span>
+                  <span className="mono">#{items.length - i}</span>
+                </div>
+              );
+            })}
           </>
         )}
       </div>
